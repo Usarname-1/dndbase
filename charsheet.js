@@ -157,14 +157,37 @@
       btn('+ Новый', () => newDialog(), 'dmbtn pri', 'Создать персонажа'),
       has && btn('Копия', dup, 'dmbtn', 'Дублировать выбранного'),
       has && btn('Удалить', del, 'dmbtn danger', 'Удалить выбранного персонажа'),
-      has && btn('Экспорт', exportJson, 'dmbtn', 'Сохранить всех персонажей в файл'),
+      has && btn('Экспорт', exportJson, 'dmbtn', 'Выбрать персонажей для экспорта'),
       btn('Импорт', () => file.click(), 'dmbtn', 'Загрузить из файла'), file].filter(Boolean));
   }
   const clsLabel = c => { const x = dataCache[c.ed] && dataCache[c.ed].classes.find(k => k.slug === c.cls); return (x ? x.name_ru : c.cls) + ' ' + c.lvl; };
   function dup() { const c = cur(); if (!c) return; const n = JSON.parse(JSON.stringify(c)); n.id = rid(); n.name = (c.name || 'Без имени') + ' (копия)'; S.list.push(n); S.cur = n.id; save(); render(); }
   function del() { const c = cur(); if (!c || !confirm('Удалить персонажа «' + (c.name || 'Без имени') + '» насовсем?')) return; S.list = S.list.filter(x => x !== c); S.cur = S.list[0] ? S.list[0].id : ''; save(); render(); }
   function exportJson() {
-    const blob = new Blob([JSON.stringify(load(), null, 1)], { type: 'application/json' });
+    const s = load(), selected = new Set(s.cur ? [s.cur] : []);
+    const ov = h('div', { class: 'dmmodal csmodal', onclick: e => { if (e.target === ov) ov.remove(); } });
+    const choices = h('div', { class: 'csgrid' });
+    const draw = () => {
+      choices.textContent = '';
+      s.list.forEach(c => choices.append(h('label', { class: 'csall' },
+        h('input', { type: 'checkbox', checked: selected.has(c.id), onchange: e => {
+          if (e.target.checked) selected.add(c.id); else selected.delete(c.id);
+          go.disabled = !selected.size;
+        } }), ' ' + (c.name || 'Без имени'))));
+      go.disabled = !selected.size;
+    };
+    const go = btn('Скачать', () => {
+      const list = s.list.filter(c => selected.has(c.id));
+      if (!list.length) return;
+      ov.remove(); downloadCharacters({ cur: selected.has(s.cur) ? s.cur : list[0].id, list });
+    }, 'dmbtn pri');
+    ov.append(h('div', { class: 'dmdlg' }, h('h3', {}, 'Экспорт персонажей'),
+      btn('Выбрать всех', () => { s.list.forEach(c => selected.add(c.id)); draw(); }, 'dmbtn'),
+      choices, h('div', { class: 'row' }, go, btn('Отмена', () => ov.remove(), 'dmbtn'))));
+    draw(); document.body.append(ov);
+  }
+  function downloadCharacters(data) {
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     const a = h('a', { href: URL.createObjectURL(blob), download: 'персонажи.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function importJson(file) {
@@ -712,6 +735,9 @@
       t.append(h('tr', {}, h('td', {}, h('input', { type: 'checkbox', checked: !!i.eq, title: 'Надето / в руках', onchange: e => { i.eq = e.target.checked; upd(); } })),
         h('td', {}, g ? link(i.ed || c.ed, i.sec === 'items' ? 'items' : 'equipment', g, i.n) : i.n, i.ed && i.ed !== c.ed ? h('small', { class: 'edtag', title: 'Предмет из справочника редакции ' + DB().EDK(i.ed) }, ' ' + DB().EDK(i.ed)) : null, i.sec === 'items' && g ? h('small', {}, ' ' + [g.rarity, g.attunement ? 'настройка' : ''].filter(Boolean).join(', ')) : null), h('td', {}, numIn(i.q, v => { i.q = Math.max(1, v); upd(); }, { min: 1, class: 'num' })), h('td', {}, w ? w + ' фнт.' : '—'), h('td', {}, info),
         h('td', {}, btn('×', () => { const back = i.spent || 0; if (back) giveCu(c, back); c.inv.splice(idx, 1); upd(); if (back) root.DM.toast('Возвращено: ' + fmtCu(back)); }, 'xx', i.spent ? 'Убрать предмет: потраченные деньги вернутся' : 'Убрать предмет'))));
+      const note = h('textarea', { rows: 2, placeholder: 'Описание предмета', 'aria-label': 'Описание: ' + i.n,
+        oninput: e => { i.note = e.target.value; upd(false); } }, i.note || '');
+      t.append(h('tr', {}, h('td', { colspan: 6 }, h('label', { class: 'csf' }, h('span', {}, 'Описание: ' + i.n), note))));
     });
     if (!c.inv.length) t.append(h('tr', {}, h('td', { colspan: 6, class: 'none' }, 'Пусто. Добавьте предметы ниже.')));
     p.append(t);
