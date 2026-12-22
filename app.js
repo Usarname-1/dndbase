@@ -78,7 +78,7 @@ let dupsKey='',dupsSet;const dupsOf=()=>dupsKey===curKey?dupsSet:(dupsKey=curKey
    dm — панели экрана мастера + переводчик + документы одной группой: tdoc.js регистрирует в экране мастера панель «Записка»,
    а экран мастера выбрасывает сохранённые панели неизвестного типа — поэтому DM.show()/ensure() допустимы только после need('dm').
    Порядок скриптов важен (async=false), порядок CSS — как в прежнем шаблоне. */
-const LAZY={dm:{js:['dmpanels.js','translator.js','tdoc.js']},tr:{need:'dm',css:['translator.css']},cs:{js:['charrules.js','charprint.js','charsheet.js'],css:['charsheet.css','charprint.css']}};
+const LAZY={dm:{js:['dmpanels.js','translator.js','tdoc.js']},tr:{need:'dm',css:['translator.css']},cs:{js:['charrules.js','charprint.js?v=gear-print-2','charsheet.js?v=gear-print-2'],css:['charsheet.css?v=gear-print-2','charprint.css?v=gear-print-2']}};
 const toolP={};
 function need(n){const T=LAZY[n];if(!T)return Promise.reject(new Error('нет модуля '+n));
  return toolP[n]||(toolP[n]=(async()=>{if(T.need)await need(T.need);
