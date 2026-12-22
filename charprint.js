@@ -310,37 +310,47 @@
   }
 
   /* ============ страница: снаряжение ============ */
+  // Старые записи инвентаря могут содержать только название без идентификатора.
+  function gearRecord(X, c, D, i) {
+    const direct = X.invG(D, i);
+    if (direct) return direct;
+    const source = i.ed && Number(i.ed) !== Number(c.ed) ? (D.oth || {}) : D;
+    const norm = s => String(s || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+    const name = norm(i.n);
+    if (!name) return null;
+    const lists = i.sec === 'items' ? [source.items || []] : [source.gear || [], source.items || []];
+    for (const list of lists) {
+      const matches = list.filter(g => norm(g.name_ru) === name);
+      if (matches.length === 1) return matches[0];
+    }
+    return null;
+  }
   function gearPage(X, c, D, d) {
     const ed = c.ed === 24 ? 'e24' : 'e14', P = shell('Снаряжение', c, 'flow gear desc ' + ed);
     let w = 0;
-    const rows = (c.inv || []).map(i => { const g = X.invG(D, i), ww = g && g.weight_lb ? R.unitWeight(g) * i.q : 0; w += ww; return h('tr', {}, h('td', { class: 'c' }, i.eq ? '●' : ''), h('td', {}, i.n + (i.ed && i.ed !== c.ed ? ' (' + i.ed + ')' : ''), i.note ? h('div', {}, i.note) : null), h('td', { class: 'c' }, i.q), h('td', { class: 'c' }, ww ? Math.round(ww * 10) / 10 : '')); });
-    while (rows.length < 40) rows.push(h('tr', {}, h('td', { class: 'c' }), h('td', {}), h('td', {}), h('td', {})));
+    let hasDescriptions = false;
+    const rows = (c.inv || []).map(i => {
+      const g = gearRecord(X, c, D, i), ww = g && g.weight_lb ? R.unitWeight(g) * i.q : 0;
+      w += ww;
+      let description = null;
+      if (g && Array.isArray(g.blocks) && g.blocks.length) {
+        description = el('div', 'gear-item-description');
+        description.innerHTML = DB().B(g.blocks);
+        hasDescriptions = true;
+      }
+      return h('tr', {}, h('td', { class: 'c' }, i.eq ? '●' : ''),
+        h('td', {}, el('b', 'gear-item-name', i.n + (i.ed && i.ed !== c.ed ? ' (' + i.ed + ')' : '')),
+          description, i.note ? h('div', {}, i.note) : null),
+        h('td', { class: 'c' }, i.q), h('td', { class: 'c' }, ww ? Math.round(ww * 10) / 10 : ''));
+    });
+    if (hasDescriptions) P.classList.add('with-gear-descriptions');
+    else while (rows.length < 40) rows.push(h('tr', {}, h('td', { class: 'c' }), h('td', {}), h('td', {}), h('td', {})));
     const cap = d.carry, att = (c.inv || []).filter(i => i.eq && i.sec === 'items' && (X.invG(D, i) || {}).attunement).length;
     const inv = box('dinv', 'Инвентарь', h('table', { class: 'itab' }, h('tr', {}, h('th', { class: 'c' }, ''), h('th', {}, 'Предмет'), h('th', { class: 'c' }, 'Кол.'), h('th', { class: 'c' }, 'Вес, фнт.')), ...rows),
       el('div', 'cap', el('span', '', 'Вес: ', el('b', '', Math.round(w * 10) / 10 + ' фнт.')), el('span', '', 'Грузоподъёмность: ', el('b', '', cap + ' фнт.'))));
     const side = el('div', 'dcol', box('att', 'Настройка на магические предметы', el('div', 'attn', [0, 1, 2].map(i => dia(i < att)))),
       box('st grow', 'Сокровища', lined(c.story.loot, 'm', story(c, 'loot'))), box('st grow', 'Заметки о снаряжении', lined(c.story.gnotes, 'm', story(c, 'gnotes'))));
     P.append(el('div', 'dgrid gearg', inv, side));
-    return [P];
-  }
-
-  // Справочные описания предметов выводятся отдельно, чтобы не перегружать таблицу инвентаря.
-  function gearDescriptions(X, c, D) {
-    const seen = new Set(), entries = [];
-    (c.inv || []).forEach(i => {
-      const g = X.invG(D, i);
-      if (!g || !Array.isArray(g.blocks) || !g.blocks.length) return;
-      const key = [i.ed || c.ed, i.sec || 'equipment', i.slug].join(':');
-      if (seen.has(key)) return;
-      seen.add(key);
-      const body = el('div', 'ft');
-      body.innerHTML = DB().B(g.blocks);
-      entries.push(el('div', 'gdesc', el('h3', '', i.n || g.name_ru),
-        g.line ? el('div', 'gdesc-line', g.line) : null, body));
-    });
-    if (!entries.length) return [];
-    const P = shell('Описания снаряжения', c, 'flow gdescs ' + (c.ed === 24 ? 'e24' : 'e14'));
-    P.append(el('div', 'gdesc-list', ...entries));
     return [P];
   }
 
@@ -358,7 +368,7 @@
     }
     else if (c.printSpells && d.autoSpells && d.autoSpells.length) pages.push(...cardPages(c, D, sh, d));   // заклинания вида у персонажа без ячеек: только карточки
     if (on(c, 'desc')) pages.push(...descPage(X, c, D, d));
-    if (on(c, 'gear')) { pages.push(...gearPage(X, c, D, d)); pages.push(...gearDescriptions(X, c, D)); }
+    if (on(c, 'gear')) pages.push(...gearPage(X, c, D, d));
     pages.forEach(p => { if (!p.classList.contains('e24') && !p.classList.contains('e14')) p.classList.add(e24 ? 'e24' : 'e14'); });
     sh.append(...pages);
     const p1 = pages.find(p => p.classList.contains('p1'));
