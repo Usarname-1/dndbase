@@ -147,3 +147,8 @@ details{margin:4px 0}summary{cursor:pointer;font-weight:700}
  body.cs #cs{display:block;background:#fff;min-height:0}
  #cs .csbody{display:block;max-width:none;padding:0}.cspane{border:0;padding:0;background:#fff;box-shadow:none;border-radius:0}
 }
+
+/* Карандаш внутри выбранной вкладки */
+.dmtabgroup{display:inline-flex;align-items:stretch}
+.dmtabgroup .dmtab{border-radius:4px 0 0 4px;border-right:0}
+.dmtabgroup .dmedit{border-radius:0 4px 4px 0;border-right:1px solid var(--bar);padding:5px 8px}
