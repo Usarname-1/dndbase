@@ -735,9 +735,6 @@
       t.append(h('tr', {}, h('td', {}, h('input', { type: 'checkbox', checked: !!i.eq, title: 'Надето / в руках', onchange: e => { i.eq = e.target.checked; upd(); } })),
         h('td', {}, g ? link(i.ed || c.ed, i.sec === 'items' ? 'items' : 'equipment', g, i.n) : i.n, i.ed && i.ed !== c.ed ? h('small', { class: 'edtag', title: 'Предмет из справочника редакции ' + DB().EDK(i.ed) }, ' ' + DB().EDK(i.ed)) : null, i.sec === 'items' && g ? h('small', {}, ' ' + [g.rarity, g.attunement ? 'настройка' : ''].filter(Boolean).join(', ')) : null), h('td', {}, numIn(i.q, v => { i.q = Math.max(1, v); upd(); }, { min: 1, class: 'num' })), h('td', {}, w ? w + ' фнт.' : '—'), h('td', {}, info),
         h('td', {}, btn('×', () => { const back = i.spent || 0; if (back) giveCu(c, back); c.inv.splice(idx, 1); upd(); if (back) root.DM.toast('Возвращено: ' + fmtCu(back)); }, 'xx', i.spent ? 'Убрать предмет: потраченные деньги вернутся' : 'Убрать предмет'))));
-      const note = h('textarea', { rows: 2, placeholder: 'Описание предмета', 'aria-label': 'Описание: ' + i.n,
-        oninput: e => { i.note = e.target.value; upd(false); } }, i.note || '');
-      t.append(h('tr', {}, h('td', { colspan: 6 }, h('label', { class: 'csf' }, h('span', {}, 'Описание: ' + i.n), note))));
     });
     if (!c.inv.length) t.append(h('tr', {}, h('td', { colspan: 6, class: 'none' }, 'Пусто. Добавьте предметы ниже.')));
     p.append(t);
