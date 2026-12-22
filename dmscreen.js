@@ -372,12 +372,14 @@
       b.addEventListener('dblclick', () => {
         const n = prompt('Название экрана', t.name); if (n && n.trim()) { t.name = n.trim().slice(0, 40); persist(); renderBar(); }
       });
-      bar.append(b);
+      if (t.id === S.tab) {
+        const edit = h('button', { type: 'button', class: 'dmtab act dmedit', title: 'Переименовать экран', 'aria-label': 'Переименовать экран', onclick: () => {
+          const n = prompt('Название экрана', t.name);
+          if (n && n.trim()) { t.name = n.trim().slice(0, 40); persist(); renderBar(); }
+        } }, '✎');
+        bar.append(h('span', { class: 'dmtabgroup' }, b, edit));
+      } else bar.append(b);
     });
-    bar.append(h('button', { type: 'button', class: 'dmtab', title: 'Переименовать текущий экран', onclick: () => {
-      const t = tab(), n = prompt('Название экрана', t.name);
-      if (n && n.trim()) { t.name = n.trim().slice(0, 40); persist(); renderBar(); }
-    } }, '✎ Название'));
     bar.append(h('button', { type: 'button', class: 'dmtab add', title: 'Новый экран', onclick: () => {
       const t = { id: uid(), name: 'Экран ' + (S.tabs.length + 1), panels: [], view: { x: 0, y: 0, z: 1 } }; S.tabs.push(t); S.tab = t.id; persist(); renderTab();
     } }, '+'));
