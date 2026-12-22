@@ -324,6 +324,26 @@
     return [P];
   }
 
+  // Справочные описания предметов выводятся отдельно, чтобы не перегружать таблицу инвентаря.
+  function gearDescriptions(X, c, D) {
+    const seen = new Set(), entries = [];
+    (c.inv || []).forEach(i => {
+      const g = X.invG(D, i);
+      if (!g || !Array.isArray(g.blocks) || !g.blocks.length) return;
+      const key = [i.ed || c.ed, i.sec || 'equipment', i.slug].join(':');
+      if (seen.has(key)) return;
+      seen.add(key);
+      const body = el('div', 'ft');
+      body.innerHTML = DB().B(g.blocks);
+      entries.push(el('div', 'gdesc', el('h3', '', i.n || g.name_ru),
+        g.line ? el('div', 'gdesc-line', g.line) : null, body));
+    });
+    if (!entries.length) return [];
+    const P = shell('Описания снаряжения', c, 'flow gdescs ' + (c.ed === 24 ? 'e24' : 'e14'));
+    P.append(el('div', 'gdesc-list', ...entries));
+    return [P];
+  }
+
   /* ============ сборка ============ */
   const on = (c, k) => !(c.pOff && c.pOff[k]);
   function build(sh, ctx) {
@@ -338,7 +358,7 @@
     }
     else if (c.printSpells && d.autoSpells && d.autoSpells.length) pages.push(...cardPages(c, D, sh, d));   // заклинания вида у персонажа без ячеек: только карточки
     if (on(c, 'desc')) pages.push(...descPage(X, c, D, d));
-    if (on(c, 'gear')) pages.push(...gearPage(X, c, D, d));
+    if (on(c, 'gear')) { pages.push(...gearPage(X, c, D, d)); pages.push(...gearDescriptions(X, c, D)); }
     pages.forEach(p => { if (!p.classList.contains('e24') && !p.classList.contains('e14')) p.classList.add(e24 ? 'e24' : 'e14'); });
     sh.append(...pages);
     const p1 = pages.find(p => p.classList.contains('p1'));
