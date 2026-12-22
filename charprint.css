@@ -377,3 +377,11 @@
 .csheet .rul-ln line{stroke:var(--ruled);stroke-width:.16mm}
 .csheet .rul-gr line{stroke:var(--grid);stroke-width:.14mm}
 @media screen{#cs .csheet.live .ie.ta:hover,#cs .csheet.live .ie.ta:focus,#cs .csheet.live .ie.ta:focus-visible{background:transparent;box-shadow:none}}
+
+/* Справочные описания снаряжения */
+.csheet .gdesc-list{padding:3mm 4mm;font:8.5pt/1.35 var(--sans)}
+.csheet .gdesc{margin:0 0 3mm}
+.csheet .gdesc h3{font:700 10pt var(--serif);color:var(--red);margin:0 0 1mm;break-after:avoid}
+.csheet .gdesc-line{font-style:italic;color:var(--muted);margin-bottom:1mm;break-after:avoid}
+.csheet .gdesc .ft p,.csheet .gdesc .ft ul{margin:1mm 0}
+.csheet .gdesc .ft p,.csheet .gdesc .ft li{break-inside:avoid}
